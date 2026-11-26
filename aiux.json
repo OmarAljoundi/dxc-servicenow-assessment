@@ -1,0 +1,14 @@
+{
+  "name": "Legal Service Portal",
+  "projectId": "x_2324809_legalux_legal_service_portal",
+  "basename": "legal-service-portal",
+  "srcDir": "src/lux",
+  "landing": "/home",
+  "createAnalyticsApp": true,
+  "development": {
+    "token": ""
+  },
+  "build": {
+    "exclude": ["**/*.test.js", "**/test/**"]
+  }
+}

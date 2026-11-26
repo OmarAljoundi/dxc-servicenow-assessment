@@ -1,0 +1,15 @@
+{
+  "scope": "x_2324809_legalux",
+  "scopeId": "03f103fac30d4a0494d91630902441af",
+  "name": "Legal Service Portal",
+  "metadataDir": "src/plugin-xmls",
+  "appOutputDir": "dist-metadata/app",
+  "packageSourceCodeOnInstance": true,
+  "staticContent": {
+    "assets": {
+      "./public/**": {
+        "publicPath": "[$config.aiux.basename]/public"
+      }
+    }
+  }
+}
