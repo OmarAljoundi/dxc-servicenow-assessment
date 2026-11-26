@@ -66,6 +66,7 @@ export default [
     languageOptions: {
       globals: {
         GlideRecord: 'readonly',
+        GlideRecordSecure: 'readonly',
         GlideAggregate: 'readonly',
         GlideDateTime: 'readonly',
         GlideSystem: 'readonly',

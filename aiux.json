@@ -5,6 +5,9 @@
   "srcDir": "src/lux",
   "landing": "/home",
   "createAnalyticsApp": true,
+  "experienceAcls": [
+    {"decision": "allow_if", "securityAttribute": "user_is_authenticated"}
+  ],
   "development": {
     "token": ""
   },
