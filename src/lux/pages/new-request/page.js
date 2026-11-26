@@ -7,12 +7,11 @@ import {navigate} from '@servicenow/aiux/aiux-client';
 import {RecordDataManager} from '@servicenow/aiux/aiux-components-record';
 import {setHeaderConfig} from '@servicenow/aiux/aiux-components-nav';
 import {setDocumentTitle} from '../../utils/document-title.js';
+import {REQUEST_TABLE, VIEWS} from '../../utils/legal-request.js';
 import './components/legal-request-attachments.js';
 
 const {title, global} = decorators;
 
-const TABLE = 'x_2324809_legal_request';
-const FORM_VIEW = 'requester';
 const ERROR_TYPES = ['error', 'critical', 'high', 'warning', 'moderate'];
 
 @customElement('x-2324809-legalux-new-request-page')
@@ -41,17 +40,15 @@ export default class NewRequestPage extends AIUXElement {
 
   static async loader() {
     const data = await RecordDataManager.fetchRecord({
-      table: TABLE,
+      table: REQUEST_TABLE,
       sysId: '-1',
-      forcedViewName: FORM_VIEW
+      forcedViewName: VIEWS.NEW_REQUEST
     }).catch(() => null);
     return {data};
   }
 
   connectedCallback() {
     super.connectedCallback();
-    // transient: after Submit, the back link goes to the page before this one
-    // (My requests), not back to an empty form.
     setHeaderConfig(this, {title: i18n.getMessage('New request'), transient: true});
   }
 
@@ -106,7 +103,7 @@ export default class NewRequestPage extends AIUXElement {
   };
 
   _onOpenRecord = (table, sysId) => {
-    if (table === TABLE && sysId && sysId !== '-1') {
+    if (table === REQUEST_TABLE && sysId && sysId !== '-1') {
       navigate(`/request/${sysId}?submitted=1`);
     }
   };
@@ -149,9 +146,9 @@ export default class NewRequestPage extends AIUXElement {
 
         <aiux-record-provider
           .data=${data}
-          table=${data ? nothing : TABLE}
+          table=${data ? nothing : REQUEST_TABLE}
           sysId=${data ? nothing : '-1'}
-          forced-view-name=${data ? nothing : FORM_VIEW}
+          forced-view-name=${data ? nothing : VIEWS.NEW_REQUEST}
           hide-related-lists
           hide-related-links
           .notifications=${this._notifications}

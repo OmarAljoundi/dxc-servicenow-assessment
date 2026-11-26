@@ -1,34 +1,35 @@
 import {html, css, nothing} from 'lit';
-import {customElement} from 'lit/decorators.js';
+import {customElement, state} from 'lit/decorators.js';
 import {AIUXElement, aiuxFetch, decorators} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {RecordDataManager} from '@servicenow/aiux/aiux-components-record';
 import {setHeaderConfig} from '@servicenow/aiux/aiux-components-nav';
+import {navigate} from '@servicenow/aiux/aiux-client';
+import '@servicenow/aiux/aiux-components-attachment';
 import {setDocumentTitle} from '../../../utils/document-title.js';
+import {fetchMySignatureTask} from './components/signature-task.js';
+import {REQUEST_TABLE, TASK_TABLE, VIEWS, REQUEST_STATE, SYS_ID_PATTERN} from '../../../utils/legal-request.js';
 
 const {title, global} = decorators;
 
-const TABLE = 'x_2324809_legal_request';
-// Same fields as the New request form, plus the Activities element, which the
-// timeline needs. Kept separate so the New request form has no empty activity box.
-const FORM_VIEW = 'requester_detail';
-const SYS_ID_PATTERN = /^[0-9a-f]{32}$/;
 
-// Reads only the number and the State label for the heading. The Table API
-// applies the user's read ACLs, so a requester only gets her own requests.
 async function fetchRequestSummary(sysId) {
   const params = new URLSearchParams({
     sysparm_fields: 'number,state',
-    sysparm_display_value: 'true'
+    sysparm_display_value: 'all'
   });
-  const response = await aiuxFetch(`/api/now/table/${TABLE}/${sysId}?${params}`, {
+  const response = await aiuxFetch(`/api/now/table/${REQUEST_TABLE}/${sysId}?${params}`, {
     headers: {Accept: 'application/json'}
   });
   if (!response.ok) return null;
   const json = await response.json();
   const result = json?.result;
-  if (!result?.number) return null;
-  return {number: result.number, state: result.state || ''};
+  if (!result?.number?.value) return null;
+  return {
+    number: result.number.value,
+    state: result.state?.display_value || '',
+    stateValue: result.state?.value || ''
+  };
 }
 
 @customElement('x-2324809-legalux-request-page')
@@ -49,29 +50,48 @@ export default class RequestPage extends AIUXElement {
   static async loader(ctx) {
     const sysId = ctx.params?.id || '';
     const submitted = ctx.query?.submitted === '1';
+    const sent = ctx.query?.sent === '1';
+    const signed = ctx.query?.signed === '1';
     if (!SYS_ID_PATTERN.test(sysId)) {
-      return {sysId, data: null, number: null, state: '', submitted};
+      return {sysId, data: null, number: null, state: '', stateValue: '', task: null, submitted, sent, signed};
     }
     const [recordResult, summaryResult] = await Promise.allSettled([
-      RecordDataManager.fetchRecord({table: TABLE, sysId, forcedViewName: FORM_VIEW}),
+      RecordDataManager.fetchRecord({table: REQUEST_TABLE, sysId, forcedViewName: VIEWS.DETAIL}),
       fetchRequestSummary(sysId)
     ]);
     const summary = summaryResult.status === 'fulfilled' ? summaryResult.value : null;
+    const task =
+      summary?.stateValue === REQUEST_STATE.AWAITING_SIGNATURE
+        ? await fetchMySignatureTask(sysId).catch(() => null)
+        : null;
+    if (task) {
+      task.data = await RecordDataManager.fetchRecord({
+        table: TASK_TABLE,
+        sysId: task.sysId,
+        forcedViewName: VIEWS.DETAIL
+      }).catch(() => null);
+    }
     return {
       sysId,
       data: recordResult.status === 'fulfilled' ? recordResult.value : null,
       number: summary?.number || null,
       state: summary?.state || '',
-      submitted
+      stateValue: summary?.stateValue || '',
+      task,
+      submitted,
+      sent,
+      signed
     };
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    setHeaderConfig(this, {title: i18n.getMessage('Legal request')});
-  }
+  // Buttons render client-only: client scripts change them after load.
+  @state() _clientReady = false;
 
-  firstUpdated() {
+  async firstUpdated() {
+    this._clientReady = true;
+    // Set the header only after the layout has hydrated, or it causes a hydration mismatch.
+    await this.closest('aiux-nav-layout')?.updateComplete;
+    setHeaderConfig(this, {title: i18n.getMessage('Legal request')});
     setDocumentTitle(this._pageTitle());
   }
 
@@ -80,6 +100,44 @@ export default class RequestPage extends AIUXElement {
     return number
       ? i18n.getMessage('Legal request {0}', [number])
       : i18n.getMessage('Legal request');
+  }
+
+  // The platform reports success even when the action script stops, so check the real State.
+  _afterSend = async () => {
+    const {sysId} = this.loaderData || {};
+    if (this._checking || !sysId) return;
+    this._checking = true;
+    try {
+      const summary = await fetchRequestSummary(sysId);
+      if (summary && summary.stateValue !== REQUEST_STATE.AWAITING_REQUESTER) {
+        navigate(`/request/${sysId}?sent=1`);
+      }
+    } finally {
+      this._checking = false;
+    }
+  };
+
+  _formHandlers = {
+    onSubmitSucceeded: this._afterSend
+  };
+
+  _onSignatureDone = () => {
+    const {sysId} = this.loaderData || {};
+    if (sysId) navigate(`/request/${sysId}?signed=1`);
+  };
+
+  _onOpenRecord = (table, sysId) => {
+    if (table === REQUEST_TABLE && sysId === this.loaderData?.sysId) this._afterSend();
+  };
+
+  _renderStatus(kind, text) {
+    return html`
+      <div role="status">
+        <div class="aiux-alert aiux-alert-${kind} aiux-alert-soft">
+          <span class="break-words">${text}</span>
+        </div>
+      </div>
+    `;
   }
 
   _renderSubmitted(number) {
@@ -97,7 +155,8 @@ export default class RequestPage extends AIUXElement {
   }
 
   render() {
-    const {sysId, data, number, state, submitted} = this.loaderData || {};
+    const {sysId, data, number, state, stateValue, task, submitted, sent, signed} = this.loaderData || {};
+    const awaiting = stateValue === REQUEST_STATE.AWAITING_REQUESTER;
     const valid = SYS_ID_PATTERN.test(sysId || '');
     return html`
       <div class="mx-auto flex max-w-4xl flex-col gap-6 p-4 lg:p-8">
@@ -113,7 +172,27 @@ export default class RequestPage extends AIUXElement {
         </div>
         ${valid
           ? html`${submitted ? this._renderSubmitted(number) : nothing}
-              ${this._renderRecord(sysId, data)}`
+              ${sent
+                ? this._renderStatus('success', i18n.getMessage('Sent to Legal. You can follow the next steps here.'))
+                : nothing}
+              ${signed
+                ? this._renderStatus('success', i18n.getMessage('Signed document received. Legal will finish your request.'))
+                : nothing}
+              ${task
+                ? html`<x-2324809-legalux-signature-task
+                    .taskSysId=${task.sysId}
+                    .taskNumber=${task.number}
+                    .data=${task.data}
+                    @signature-done=${this._onSignatureDone}
+                  ></x-2324809-legalux-signature-task>`
+                : nothing}
+              ${awaiting
+                ? this._renderStatus(
+                    'warning',
+                    i18n.getMessage('Legal needs your answer. Add a comment, attach a new file if needed, then select Send to Legal.')
+                  )
+                : nothing}
+              ${this._renderRecord(sysId, data, awaiting)}`
           : html`<div class="aiux-alert aiux-alert-warning aiux-alert-soft" role="alert">
               <span>${i18n.getMessage('This request link is not valid.')}</span>
             </div>`}
@@ -121,20 +200,39 @@ export default class RequestPage extends AIUXElement {
     `;
   }
 
-  _renderRecord(sysId, data) {
-    // The timeline (Activities) comes from the requester_detail view.
+  _renderRecord(sysId, data, awaiting) {
     return html`
       <aiux-record-provider
         .data=${data}
-        table=${data ? nothing : TABLE}
+        table=${data ? nothing : REQUEST_TABLE}
         sysId=${data ? nothing : sysId}
-        forced-view-name=${data ? nothing : FORM_VIEW}
+        forced-view-name=${data ? nothing : VIEWS.DETAIL}
         hide-related-lists
         hide-related-links
+        .formHandlers=${this._formHandlers}
+        .onOpenRecord=${this._onOpenRecord}
       >
         <div class="aiux-card border border-base-300 bg-base-100 shadow-sm">
-          <div class="aiux-card-body">
-            <aiux-record-form layout-variant="flat" edit-mode="display-only"></aiux-record-form>
+          <div class="aiux-card-body gap-6">
+            ${awaiting
+              ? html`
+                  <aiux-record-form layout-variant="flat"></aiux-record-form>
+                  <section class="flex flex-col gap-2" aria-labelledby="request-files-heading">
+                    <h2 id="request-files-heading" class="text-base font-semibold text-text-primary">
+                      ${i18n.getMessage('Documents')}
+                    </h2>
+                    <aiux-record-core-attachment
+                      table=${REQUEST_TABLE}
+                      .sysId=${sysId}
+                      mode="compact"
+                      fileManagementHeader=${i18n.getMessage('Attachments')}
+                    ></aiux-record-core-attachment>
+                  </section>
+                  <div class="flex justify-end">
+                    ${this._clientReady ? html`<aiux-record-actions></aiux-record-actions>` : nothing}
+                  </div>
+                `
+              : html`<aiux-record-form layout-variant="flat" edit-mode="display-only"></aiux-record-form>`}
           </div>
         </div>
       </aiux-record-provider>

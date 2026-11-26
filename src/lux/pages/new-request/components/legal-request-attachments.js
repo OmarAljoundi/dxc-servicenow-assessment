@@ -3,9 +3,8 @@ import {customElement} from 'lit/decorators.js';
 import {AIUXRecordElement, RecordAPIKey} from '@servicenow/aiux/aiux-components-record';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import '@servicenow/aiux/aiux-components-attachment';
+import {DRAFT_REQUEST_TYPES, SYS_ID_PATTERN} from '../../../utils/legal-request.js';
 
-const DRAFT_TYPES = ['nda', 'contract_review'];
-const SYS_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 @customElement('x-2324809-legalux-legal-request-attachments')
 export default class LegalRequestAttachments extends AIUXRecordElement {
@@ -23,7 +22,7 @@ export default class LegalRequestAttachments extends AIUXRecordElement {
     if (!form || !SYS_ID_PATTERN.test(sysId || '')) return nothing;
 
     const table = form.table;
-    const needsDraft = DRAFT_TYPES.includes(form.getValue('request_type'));
+    const needsDraft = DRAFT_REQUEST_TYPES.includes(form.getValue('request_type'));
     return html`
       <section class="flex flex-col gap-2" aria-labelledby="legal-request-documents-heading">
         <h2 id="legal-request-documents-heading" class="text-base font-semibold text-text-primary">
