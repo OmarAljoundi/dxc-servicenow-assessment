@@ -9,17 +9,26 @@ import {setDocumentTitle} from '../../../utils/document-title.js';
 const {title, global} = decorators;
 
 const TABLE = 'x_2324809_legal_request';
-const FORM_VIEW = 'requester';
+// Same fields as the New request form, plus the Activities element, which the
+// timeline needs. Kept separate so the New request form has no empty activity box.
+const FORM_VIEW = 'requester_detail';
 const SYS_ID_PATTERN = /^[0-9a-f]{32}$/;
 
-async function fetchRequestNumber(sysId) {
-  const params = new URLSearchParams({sysparm_fields: 'number'});
+// Reads only the number and the State label for the heading. The Table API
+// applies the user's read ACLs, so a requester only gets her own requests.
+async function fetchRequestSummary(sysId) {
+  const params = new URLSearchParams({
+    sysparm_fields: 'number,state',
+    sysparm_display_value: 'true'
+  });
   const response = await aiuxFetch(`/api/now/table/${TABLE}/${sysId}?${params}`, {
     headers: {Accept: 'application/json'}
   });
   if (!response.ok) return null;
   const json = await response.json();
-  return json?.result?.number || null;
+  const result = json?.result;
+  if (!result?.number) return null;
+  return {number: result.number, state: result.state || ''};
 }
 
 @customElement('x-2324809-legalux-request-page')
@@ -41,16 +50,18 @@ export default class RequestPage extends AIUXElement {
     const sysId = ctx.params?.id || '';
     const submitted = ctx.query?.submitted === '1';
     if (!SYS_ID_PATTERN.test(sysId)) {
-      return {sysId, data: null, number: null, submitted};
+      return {sysId, data: null, number: null, state: '', submitted};
     }
-    const [recordResult, numberResult] = await Promise.allSettled([
+    const [recordResult, summaryResult] = await Promise.allSettled([
       RecordDataManager.fetchRecord({table: TABLE, sysId, forcedViewName: FORM_VIEW}),
-      fetchRequestNumber(sysId)
+      fetchRequestSummary(sysId)
     ]);
+    const summary = summaryResult.status === 'fulfilled' ? summaryResult.value : null;
     return {
       sysId,
       data: recordResult.status === 'fulfilled' ? recordResult.value : null,
-      number: numberResult.status === 'fulfilled' ? numberResult.value : null,
+      number: summary?.number || null,
+      state: summary?.state || '',
       submitted
     };
   }
@@ -86,33 +97,47 @@ export default class RequestPage extends AIUXElement {
   }
 
   render() {
-    const {sysId, data, number, submitted} = this.loaderData || {};
+    const {sysId, data, number, state, submitted} = this.loaderData || {};
     const valid = SYS_ID_PATTERN.test(sysId || '');
     return html`
       <div class="mx-auto flex max-w-4xl flex-col gap-6 p-4 lg:p-8">
-        <h1 class="break-words text-3xl font-bold tracking-tight text-text-primary">
-          ${this._pageTitle()}
-        </h1>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="break-words text-3xl font-bold tracking-tight text-text-primary">
+            ${this._pageTitle()}
+          </h1>
+          ${state
+            ? html`<span class="aiux-badge aiux-badge-primary aiux-badge-outline">
+                <span class="sr-only">${i18n.getMessage('State')}: </span>${state}
+              </span>`
+            : nothing}
+        </div>
         ${valid
           ? html`${submitted ? this._renderSubmitted(number) : nothing}
-              <aiux-record-provider
-                .data=${data}
-                table=${data ? nothing : TABLE}
-                sysId=${data ? nothing : sysId}
-                forced-view-name=${data ? nothing : FORM_VIEW}
-                hide-related-lists
-                hide-related-links
-              >
-                <div class="aiux-card border border-base-300 bg-base-100 shadow-sm">
-                  <div class="aiux-card-body">
-                    <aiux-record-form layout-variant="flat" edit-mode="display-only"></aiux-record-form>
-                  </div>
-                </div>
-              </aiux-record-provider>`
+              ${this._renderRecord(sysId, data)}`
           : html`<div class="aiux-alert aiux-alert-warning aiux-alert-soft" role="alert">
               <span>${i18n.getMessage('This request link is not valid.')}</span>
             </div>`}
       </div>
+    `;
+  }
+
+  _renderRecord(sysId, data) {
+    // The timeline (Activities) comes from the requester_detail view.
+    return html`
+      <aiux-record-provider
+        .data=${data}
+        table=${data ? nothing : TABLE}
+        sysId=${data ? nothing : sysId}
+        forced-view-name=${data ? nothing : FORM_VIEW}
+        hide-related-lists
+        hide-related-links
+      >
+        <div class="aiux-card border border-base-300 bg-base-100 shadow-sm">
+          <div class="aiux-card-body">
+            <aiux-record-form layout-variant="flat" edit-mode="display-only"></aiux-record-form>
+          </div>
+        </div>
+      </aiux-record-provider>
     `;
   }
 }

@@ -9,19 +9,15 @@ export default {
   setup(ctx) {
     const items = [
       {
-        icon: 'home',
-        title: i18n.getMessage('Home'),
-        action: {type: 'navigate', path: '/home'}
+        icon: 'list',
+        title: i18n.getMessage('My requests'),
+        action: {type: 'navigate', path: '/my-requests'},
+        activePath: '/request'
       },
       {
         icon: 'plus',
         title: i18n.getMessage('New request'),
         action: {type: 'navigate', path: '/new-request'}
-      },
-      {
-        icon: 'list',
-        title: i18n.getMessage('Incidents'),
-        action: {type: 'navigate', path: '/incidents'}
       }
     ];
 
@@ -36,7 +32,10 @@ export default {
       ...current,
       appTitle: i18n.getMessage('Legal Service Portal'),
       features: {
-        unifiedExperience: true
+        unifiedExperience: true,
+        // Requesters only need this app's own pages, not the platform's
+        // global menus (Home, Discussions, Browse).
+        menus: false
       },
       items: itemsWithActive,
       defaultLogoFull: 'servicenow',
