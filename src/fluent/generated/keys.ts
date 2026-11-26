@@ -5,9 +5,17 @@ declare global {
         namespace Internal {
             interface Keys extends KeysRegistry {
                 explicit: {
+                    'aiux-acl|experience:legal-service-portal|read|allow_if||user_is_authenticated': {
+                        table: 'sys_security_acl'
+                        id: '0a5661b269d440a8a1105929d7794e25'
+                    }
                     'aiux-color-swatch|legal-service-portal': {
                         table: 'sys_aix_color_swatch'
                         id: '2ebe2ea0ce0da8858368023f662e323b'
+                    }
+                    'aiux-dependency|document-title.js': {
+                        table: 'sys_aix_dependency'
+                        id: '61f2fd7113f9fcc9aff00283409508a8'
                     }
                     'aiux-experience-page-rel|x-2324809-legalux-home-page': {
                         table: 'sys_aix_experience_page_rel'
@@ -16,6 +24,19 @@ declare global {
                     'aiux-experience-page-rel|x-2324809-legalux-incidents-page': {
                         table: 'sys_aix_experience_page_rel'
                         id: 'c665f2acff201b1d651e61c8f490c93d'
+                    }
+                    'aiux-experience-page-rel|x-2324809-legalux-new-request-page': {
+                        table: 'sys_aix_experience_page_rel'
+                        id: '76ff52aa1a5d74705c734c16412209f7'
+                    }
+                    'aiux-experience-page-rel|x-2324809-legalux-request-page': {
+                        table: 'sys_aix_experience_page_rel'
+                        id: 'a5daf877a193ff16d2d297776c610adb'
+                    }
+                    'aiux-experience-page-rel|x-2324809-legalux-spike-record-form-page': {
+                        table: 'sys_aix_experience_page_rel'
+                        id: '3ae0c8c6231506a1f5902d048548c6d2'
+                        deleted: true
                     }
                     'aiux-experience-prop|appHeadCss': {
                         table: 'sys_aix_experience_properties'
@@ -37,6 +58,14 @@ declare global {
                         table: 'sys_aix_widget'
                         id: '7102246596ee4c9af1d14a24bc5ef999'
                     }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-new-request-page|document-title.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: '3880cfc6ebd750ea01f5a50f62642473'
+                    }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-request-page|document-title.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: 'f4aab96539901bf68a274dd53ef622cc'
+                    }
                     'aiux-page-widget|x-2324809-legalux-home-page': {
                         table: 'sys_aix_widget'
                         id: '73e09f54e2f493abccd726d95d677b0b'
@@ -45,6 +74,19 @@ declare global {
                         table: 'sys_aix_widget'
                         id: '3dd13ebd674187ce0e8a16932ae67d39'
                     }
+                    'aiux-page-widget|x-2324809-legalux-new-request-page': {
+                        table: 'sys_aix_widget'
+                        id: 'e536aafd2a449b2b4a4747d73c389864'
+                    }
+                    'aiux-page-widget|x-2324809-legalux-request-page': {
+                        table: 'sys_aix_widget'
+                        id: '6c322ad16ddbba1519585ca387f6ca5c'
+                    }
+                    'aiux-page-widget|x-2324809-legalux-spike-record-form-page': {
+                        table: 'sys_aix_widget'
+                        id: '44a8bcfddb635406732cc08ad8bbbe2f'
+                        deleted: true
+                    }
                     'aiux-page|x-2324809-legalux-home-page': {
                         table: 'sys_aix_page'
                         id: '6d6805ddb2831489f4adda565417552b'
@@ -52,6 +94,19 @@ declare global {
                     'aiux-page|x-2324809-legalux-incidents-page': {
                         table: 'sys_aix_page'
                         id: '6dcbec7080561c8877a0a91016467a83'
+                    }
+                    'aiux-page|x-2324809-legalux-new-request-page': {
+                        table: 'sys_aix_page'
+                        id: 'a018b62c3dccfff1c07b8b0633b7b5a2'
+                    }
+                    'aiux-page|x-2324809-legalux-request-page': {
+                        table: 'sys_aix_page'
+                        id: 'f0d1d13cab25d3a31ebb5939b0afbbe1'
+                    }
+                    'aiux-page|x-2324809-legalux-spike-record-form-page': {
+                        table: 'sys_aix_page'
+                        id: '9434966f7e21c51162807daae9d7aaec'
+                        deleted: true
                     }
                     'aiux-project|x_2324809_legalux_legal_service_portal': {
                         table: 'sys_aix_project'
@@ -64,6 +119,16 @@ declare global {
                     'aiux-widget|aiux-hello-world': {
                         table: 'sys_aix_widget'
                         id: '61563d85a31a3126e6c28621c755356d'
+                    }
+                    'aiux-widget|legal-request-form': {
+                        table: 'sys_aix_widget'
+                        id: '1af9f360809c393b1d105625f2410fb1'
+                        deleted: true
+                    }
+                    'aiux-widget|legal-smoke-test': {
+                        table: 'sys_aix_widget'
+                        id: 'd92fab0cf45f2572adf37ba18b29c739'
+                        deleted: true
                     }
                     bom_json: {
                         table: 'sys_module'

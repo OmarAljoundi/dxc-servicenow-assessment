@@ -14,6 +14,11 @@ export default {
         action: {type: 'navigate', path: '/home'}
       },
       {
+        icon: 'plus',
+        title: i18n.getMessage('New request'),
+        action: {type: 'navigate', path: '/new-request'}
+      },
+      {
         icon: 'list',
         title: i18n.getMessage('Incidents'),
         action: {type: 'navigate', path: '/incidents'}
