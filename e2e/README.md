@@ -30,3 +30,24 @@ The report is saved in `e2e/reports/`.
 - The tests create real records (requests, approvals, one asset `STK-E2E-*`,
   Stock System log rows `E2E-*`). Run them before the demo-data cleanup.
 - Hardware tests need stock: run the demo data setup first if a model runs out.
+
+## Demo data
+
+```bash
+npm run demo:check   # shows what reset would change, changes nothing
+npm run demo:reset   # removes build and test data (asks "yes" first)
+npm run demo:seed    # creates missing users/groups/roles, then fresh demo requests
+npm run demo:fresh   # reset, then seed (use after a test run)
+```
+
+- **Kept:** users, groups, roles, managers, models, demo devices.
+- **Removed:** Legal requests and tasks, Hardware requests (REQ/RITM/SCTASK),
+  their approvals, SLAs, emails, attachments, notes and flow runs, the incidents
+  the Hardware flow raised, Stock System log rows and `STK-E2E-*` devices.
+- **Reset to baseline:** every `STK-*` device back in stock, except Sara's laptop
+  (`P1000-SARA`) and `STK-MC966LLA-1` (keeps MacBook Air out of stock). The
+  Stock System quantity is set to the demo devices in stock.
+- **Seed:** 7 Legal requests (one per stage, one for Ali) and 3 Hardware
+  requests (delivered, in fulfilment, on hold), all driven through the real flows.
+- The users, groups and roles list lives in `demo/baseline.ts`. The
+  `stock.integration` password is set by hand on the instance.
