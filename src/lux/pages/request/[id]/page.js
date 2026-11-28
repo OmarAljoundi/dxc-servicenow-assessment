@@ -3,10 +3,11 @@ import {customElement, state} from 'lit/decorators.js';
 import {AIUXElement, aiuxFetch, decorators} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {RecordDataManager} from '@servicenow/aiux/aiux-components-record';
-import {setHeaderConfig} from '@servicenow/aiux/aiux-components-nav';
 import {navigate} from '@servicenow/aiux/aiux-client';
 import '@servicenow/aiux/aiux-components-attachment';
 import {setDocumentTitle} from '../../../utils/document-title.js';
+import {renderBreadcrumb} from '../../../utils/breadcrumb.js';
+import {useDesktopFormLayout} from '../../../utils/form-layout.js';
 import {fetchMySignatureTask} from './components/signature-task.js';
 import {REQUEST_TABLE, TASK_TABLE, VIEWS, REQUEST_STATE, SYS_ID_PATTERN} from '../../../utils/legal-request.js';
 
@@ -40,6 +41,11 @@ export default class RequestPage extends AIUXElement {
     :host {
       display: block;
     }
+    @media (max-width: 768px) {
+      :host(:not([data-form-ready])) .record-area {
+        visibility: hidden;
+      }
+    }
     @media (forced-colors: active) {
       .aiux-alert {
         border: 1px solid CanvasText;
@@ -53,7 +59,7 @@ export default class RequestPage extends AIUXElement {
     const sent = ctx.query?.sent === '1';
     const signed = ctx.query?.signed === '1';
     if (!SYS_ID_PATTERN.test(sysId)) {
-      return {sysId, data: null, number: null, state: '', stateValue: '', task: null, submitted, sent, signed};
+      return {sysId, data: null, number: null, state: '', stateValue: '', task: null, submitted, sent, signed, basePath: ctx.basePath || ''};
     }
     const [recordResult, summaryResult] = await Promise.allSettled([
       RecordDataManager.fetchRecord({table: REQUEST_TABLE, sysId, forcedViewName: VIEWS.DETAIL}),
@@ -80,19 +86,23 @@ export default class RequestPage extends AIUXElement {
       task,
       submitted,
       sent,
-      signed
+      signed,
+      basePath: ctx.basePath || ''
     };
   }
 
   // Buttons render client-only: client scripts change them after load.
   @state() _clientReady = false;
 
-  async firstUpdated() {
+  firstUpdated() {
     this._clientReady = true;
-    // Set the header only after the layout has hydrated, or it causes a hydration mismatch.
-    await this.closest('aiux-nav-layout')?.updateComplete;
-    setHeaderConfig(this, {title: i18n.getMessage('Legal request')});
+    this._revealForm();
     setDocumentTitle(this._pageTitle());
+  }
+
+  async _revealForm() {
+    await useDesktopFormLayout(this.renderRoot);
+    this.toggleAttribute('data-form-ready', true);
   }
 
   _pageTitle() {
@@ -155,47 +165,54 @@ export default class RequestPage extends AIUXElement {
   }
 
   render() {
-    const {sysId, data, number, state, stateValue, task, submitted, sent, signed} = this.loaderData || {};
+    const {sysId, data, number, state, stateValue, task, submitted, sent, signed, basePath} = this.loaderData || {};
     const awaiting = stateValue === REQUEST_STATE.AWAITING_REQUESTER;
     const valid = SYS_ID_PATTERN.test(sysId || '');
     return html`
-      <div class="mx-auto flex max-w-4xl flex-col gap-6 p-4 lg:p-8">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="break-words text-3xl font-bold tracking-tight text-text-primary">
-            ${this._pageTitle()}
-          </h1>
-          ${state
-            ? html`<span class="aiux-badge aiux-badge-primary aiux-badge-outline">
-                <span class="sr-only">${i18n.getMessage('State')}: </span>${state}
-              </span>`
-            : nothing}
+      <div class="mx-auto flex max-w-4xl flex-col max-sm:-mx-4 max-sm:py-3 sm:p-4 lg:p-8">
+        <div class="aiux-card border border-base-300 border-t-4 border-t-accent bg-base-100 shadow-sm max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none">
+          <div class="aiux-card-body gap-6 max-sm:!px-4 max-sm:!pb-4 max-sm:!pt-5">
+            <header class="flex flex-col gap-2">
+              ${renderBreadcrumb(basePath, number || i18n.getMessage('Legal request'))}
+              <div class="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <h1 class="font-display break-words text-2xl font-semibold sm:text-3xl tracking-tight text-text-primary">
+                  ${this._pageTitle()}
+                </h1>
+                ${state
+                  ? html`<span class="aiux-badge aiux-badge-primary aiux-badge-outline max-sm:aiux-badge-lg">
+                      <span class="sr-only">${i18n.getMessage('State')}: </span>${state}
+                    </span>`
+                  : nothing}
+              </div>
+            </header>
+            ${valid
+              ? html`${submitted ? this._renderSubmitted(number) : nothing}
+                  ${sent
+                    ? this._renderStatus('success', i18n.getMessage('Sent to Legal. You can follow the next steps here.'))
+                    : nothing}
+                  ${signed
+                    ? this._renderStatus('success', i18n.getMessage('Signed document received. Legal will finish your request.'))
+                    : nothing}
+                  ${task
+                    ? html`<x-2324809-legalux-signature-task
+                        .taskSysId=${task.sysId}
+                        .taskNumber=${task.number}
+                        .data=${task.data}
+                        @signature-done=${this._onSignatureDone}
+                      ></x-2324809-legalux-signature-task>`
+                    : nothing}
+                  ${awaiting
+                    ? this._renderStatus(
+                        'warning',
+                        i18n.getMessage('Legal needs your answer. Add a comment, attach a new file if needed, then select Send to Legal.')
+                      )
+                    : nothing}
+                  ${this._renderRecord(sysId, data, awaiting)}`
+              : html`<div class="aiux-alert aiux-alert-warning aiux-alert-soft" role="alert">
+                  <span>${i18n.getMessage('This request link is not valid.')}</span>
+                </div>`}
+          </div>
         </div>
-        ${valid
-          ? html`${submitted ? this._renderSubmitted(number) : nothing}
-              ${sent
-                ? this._renderStatus('success', i18n.getMessage('Sent to Legal. You can follow the next steps here.'))
-                : nothing}
-              ${signed
-                ? this._renderStatus('success', i18n.getMessage('Signed document received. Legal will finish your request.'))
-                : nothing}
-              ${task
-                ? html`<x-2324809-legalux-signature-task
-                    .taskSysId=${task.sysId}
-                    .taskNumber=${task.number}
-                    .data=${task.data}
-                    @signature-done=${this._onSignatureDone}
-                  ></x-2324809-legalux-signature-task>`
-                : nothing}
-              ${awaiting
-                ? this._renderStatus(
-                    'warning',
-                    i18n.getMessage('Legal needs your answer. Add a comment, attach a new file if needed, then select Send to Legal.')
-                  )
-                : nothing}
-              ${this._renderRecord(sysId, data, awaiting)}`
-          : html`<div class="aiux-alert aiux-alert-warning aiux-alert-soft" role="alert">
-              <span>${i18n.getMessage('This request link is not valid.')}</span>
-            </div>`}
       </div>
     `;
   }
@@ -212,8 +229,7 @@ export default class RequestPage extends AIUXElement {
         .formHandlers=${this._formHandlers}
         .onOpenRecord=${this._onOpenRecord}
       >
-        <div class="aiux-card border border-base-300 bg-base-100 shadow-sm">
-          <div class="aiux-card-body gap-6">
+        <div class="record-area flex flex-col gap-6">
             ${awaiting
               ? html`
                   <aiux-record-form layout-variant="flat"></aiux-record-form>
@@ -232,8 +248,11 @@ export default class RequestPage extends AIUXElement {
                     ${this._clientReady ? html`<aiux-record-actions></aiux-record-actions>` : nothing}
                   </div>
                 `
-              : html`<aiux-record-form layout-variant="flat" edit-mode="display-only"></aiux-record-form>`}
-          </div>
+              : html`<aiux-record-form
+                layout-variant="flat"
+                edit-mode="display-only"
+                hide-section-headers
+              ></aiux-record-form>`}
         </div>
       </aiux-record-provider>
     `;

@@ -30,3 +30,32 @@ tailwind.app.css at it to apply it app-wide.
   src: url(/aiux/legal-service-portal/public/fonts/MyFont.woff2) format('woff2');
 }
 */
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/hanken-grotesk:vf@latest/latin-wght-normal.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/newsreader:vf@latest/latin-wght-normal.woff2) format('woff2');
+}
+
+@media (max-width: 640px) {
+  html:not([data-legal-nav-ready]) aiux-nav-layout {
+    opacity: 0;
+    animation: legal-nav-reveal 0s linear 2s forwards;
+  }
+}
+
+@keyframes legal-nav-reveal {
+  to {
+    opacity: 1;
+  }
+}
