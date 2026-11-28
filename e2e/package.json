@@ -8,7 +8,11 @@
     "test:legal": "tsx --env-file=.env run.ts legal",
     "test:hardware": "tsx --env-file=.env run.ts hardware",
     "test:interactive": "tsx --env-file=.env run.ts --interactive",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:check": "tsx --env-file=.env demo/run.ts check",
+    "demo:reset": "tsx --env-file=.env demo/run.ts reset",
+    "demo:seed": "tsx --env-file=.env demo/run.ts seed",
+    "demo:fresh": "tsx --env-file=.env demo/run.ts fresh"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

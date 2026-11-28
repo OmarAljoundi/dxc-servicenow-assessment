@@ -11,6 +11,7 @@ export interface ApiResult {
 
 const TOKEN_PAGE = '/sys_user_list.do?sysparm_query=user_name%3Dadmin';
 const TOKEN_PATTERN = /var g_ck = '([^']+)'/;
+const PAGE_SIZE = 500;
 
 export class ServiceNow {
   private cookies = new Map<string, string>();
@@ -142,6 +143,22 @@ export class ServiceNow {
     return Array.isArray(res.json.result) ? res.json.result : [];
   }
 
+  async queryAll(table: string, query: string, fields: string[] = ['sys_id']): Promise<Json[]> {
+    const all: Json[] = [];
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const params = new URLSearchParams({
+        sysparm_query: query,
+        sysparm_fields: fields.join(','),
+        sysparm_limit: String(PAGE_SIZE),
+        sysparm_offset: String(offset),
+        sysparm_exclude_reference_link: 'true'
+      });
+      const rows = (await this.api('GET', `/api/now/table/${table}?${params}`)).json.result ?? [];
+      all.push(...rows);
+      if (rows.length < PAGE_SIZE) return all;
+    }
+  }
+
   async get(table: string, sysId: string, fields: string[] = [], display = false): Promise<Json | null> {
     const rows = await this.query(table, `sys_id=${sysId}`, fields, display, 1);
     return rows[0] ?? null;
@@ -155,12 +172,17 @@ export class ServiceNow {
     return this.api('PATCH', `/api/now/table/${table}/${sysId}`, data);
   }
 
-  async attach(table: string, sysId: string, fileName: string): Promise<ApiResult> {
+  async remove(table: string, sysId: string): Promise<boolean> {
+    const res = await this.api('DELETE', `/api/now/table/${table}/${sysId}`);
+    return res.ok || res.status === 404;
+  }
+
+  async attach(table: string, sysId: string, fileName: string, content = `E2E test file ${fileName}`): Promise<ApiResult> {
     const params = new URLSearchParams({table_name: table, table_sys_id: sysId, file_name: fileName});
     const res = await this.raw(`/api/now/attachment/file?${params}`, {
       method: 'POST',
       headers: {Accept: 'application/json', 'Content-Type': 'text/plain', 'X-UserToken': this.token},
-      body: `E2E test file ${fileName}`
+      body: content
     });
     return {status: res.status, ok: res.ok, json: await res.json().catch(() => ({}))};
   }
