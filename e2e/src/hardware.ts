@@ -159,6 +159,7 @@ export async function hardwareTests(suite: Suite, sn: ServiceNow): Promise<void>
     c.ok(true, 'Request closes');
     await waitEmail(sn, [requestId, ritmId], new RegExp(reason), 'rejection email with reason');
     c.ok(true, 'Requester is emailed the reason');
+    c.ok(await waitFor('parent request closed', async () => (await sn.get('sc_request', requestId, ['active']))?.active === 'false'), 'Parent request (REQ) closes');
   });
 
   await suite.test('Hardware: second device, IT manager, then cancel releases', ['A-03', 'A-11', 'A-14'], async c => {
@@ -169,14 +170,14 @@ export async function hardwareTests(suite: Suite, sn: ServiceNow): Promise<void>
     await waitFor('closed without justification', async () => (await ritmState(sn, bare.ritmId)) === RITM_STATE.CLOSED_INCOMPLETE, 60_000);
     c.ok(true, `Second device without justification is closed (${bare.ritm})`);
 
-    const {ritmId, ritm} = await order(sn, U.laptopOwner, model, 'Second laptop for the lab');
+    const {ritmId, requestId, ritm} = await order(sn, U.laptopOwner, model, 'Second laptop for the lab');
     c.ok((await decide(sn, ritmId, U.manager, 'approved')).ok, `Line manager approves ${ritm}`);
     c.ok((await decide(sn, ritmId, U.itManager, 'approved')).ok, 'IT manager approval is required and given');
     const asset = await reservedAsset(sn, ritmId);
     c.ok(true, `Device ${asset.asset_tag} reserved`);
     await openTask(sn, ritmId, 'IT Fulfilment');
 
-    c.ok((await sn.patch(RITM, ritmId, {state: RITM_STATE.CLOSED_INCOMPLETE})).ok, 'Request is cancelled');
+    c.ok((await sn.patch(RITM, ritmId, {state: RITM_STATE.CLOSED_INCOMPLETE, stage: 'Request Cancelled'})).ok, 'Request is cancelled');
     const released = await waitFor('released', async () => {
       const a = await sn.get(ASSET, asset.sys_id, ['substatus', 'request_line']);
       return a?.substatus === 'available' && !a.request_line ? a : null;
@@ -186,6 +187,8 @@ export async function hardwareTests(suite: Suite, sn: ServiceNow): Promise<void>
     c.ok(!flows.length, 'Flow stopped');
     const tasks = await sn.query('sc_task', `request_item=${ritmId}^active=true`, ['sys_id']);
     c.ok(!tasks.length, 'Open tasks closed');
+    const parentClosed = await waitFor('parent request closed', async () => (await sn.get('sc_request', requestId, ['active']))?.active === 'false');
+    c.ok(parentClosed, 'Parent request (REQ) closes');
   });
 
   await suite.test('Hardware: out of stock, Procurement, resume, failed stock call', ['A-13', 'A-15', 'A-22'], async c => {
