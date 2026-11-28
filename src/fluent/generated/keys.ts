@@ -20,7 +20,7 @@ declare global {
                     'aiux-dependency|document-title.js': {
                         table: 'sys_aix_dependency'
                         id: '61f2fd7113f9fcc9aff00283409508a8'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-dependency|form-layout.js': {
                         table: 'sys_aix_dependency'
@@ -33,7 +33,7 @@ declare global {
                     'aiux-experience-page-rel|x-2324809-legalux-home-page': {
                         table: 'sys_aix_experience_page_rel'
                         id: 'b448ecdd40355657e726af5e882c6ced'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-experience-page-rel|x-2324809-legalux-incidents-page': {
                         table: 'sys_aix_experience_page_rel'
@@ -81,10 +81,14 @@ declare global {
                         table: 'sys_aix_widget'
                         id: '7102246596ee4c9af1d14a24bc5ef999'
                     }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-home-page|legal-request.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: 'd65fc988829d2c76077d46f2cba8f599'
+                    }
                     'aiux-m2m-widget-dep|x-2324809-legalux-my-requests-page|document-title.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: '34575fcff3a4f2a3a881d88b250da373'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-m2m-widget-dep|x-2324809-legalux-my-requests-page|legal-request.js': {
                         table: 'sys_aix_m2m_widget_dependency'
@@ -93,7 +97,7 @@ declare global {
                     'aiux-m2m-widget-dep|x-2324809-legalux-new-request-page|document-title.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: '3880cfc6ebd750ea01f5a50f62642473'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-m2m-widget-dep|x-2324809-legalux-new-request-page|form-layout.js': {
                         table: 'sys_aix_m2m_widget_dependency'
@@ -106,7 +110,7 @@ declare global {
                     'aiux-m2m-widget-dep|x-2324809-legalux-request-page|document-title.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: 'f4aab96539901bf68a274dd53ef622cc'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-m2m-widget-dep|x-2324809-legalux-request-page|form-layout.js': {
                         table: 'sys_aix_m2m_widget_dependency'
@@ -116,6 +120,10 @@ declare global {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: '4f5edb70bd0f7f2860c2d8764a4cb9b9'
                     }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-workspace-page|document-title.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: 'fbdadfc0952fb3cbe36771b9250d9464'
+                    }
                     'aiux-m2m-widget-dep|x-2324809-legalux-workspace-page|legal-request.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: 'd2b65faad5db8b7b25358b0df5a60ddf'
@@ -123,7 +131,7 @@ declare global {
                     'aiux-page-widget|x-2324809-legalux-home-page': {
                         table: 'sys_aix_widget'
                         id: '73e09f54e2f493abccd726d95d677b0b'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-page-widget|x-2324809-legalux-incidents-page': {
                         table: 'sys_aix_widget'
@@ -154,7 +162,7 @@ declare global {
                     'aiux-page|x-2324809-legalux-home-page': {
                         table: 'sys_aix_page'
                         id: '6d6805ddb2831489f4adda565417552b'
-                        deleted: true
+                        deleted: false
                     }
                     'aiux-page|x-2324809-legalux-incidents-page': {
                         table: 'sys_aix_page'

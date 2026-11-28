@@ -5,6 +5,7 @@ import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {navigate} from '@servicenow/aiux/aiux-client';
 import '@servicenow/aiux/aiux-components-list';
+import '../../components/request-list.js';
 import {ListDataManager} from '@servicenow/aiux/aiux-components-list';
 import {setDocumentTitle} from '../../utils/document-title.js';
 import {REQUEST_TABLE, VIEWS, isMe} from '../../utils/legal-request.js';
@@ -94,7 +95,7 @@ export default class MyRequestsPage extends AIUXElement {
           <div class="aiux-card-body p-6 max-sm:!px-4 max-sm:!pb-3 max-sm:!pt-6">
             ${keyed(
               this._phone,
-              html`<aiux-list-connected
+              html`<x-2324809-legalux-request-list
               table=${REQUEST_TABLE}
               .query=${DEFAULT_ORDER}
               .fixedQuery=${SCOPE}
@@ -122,7 +123,7 @@ export default class MyRequestsPage extends AIUXElement {
               }}
               @aiux-list-connected:reference-link-clicked=${this._openRequest}
               @aiux-list-connected:ui-action-clicked=${this._onUIAction}
-            ></aiux-list-connected>`
+            ></x-2324809-legalux-request-list>`
             )}
           </div>
         </section>

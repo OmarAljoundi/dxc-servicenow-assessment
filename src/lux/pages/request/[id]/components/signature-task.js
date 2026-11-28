@@ -4,7 +4,7 @@ import {AIUXElement, aiuxFetch} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import '@servicenow/aiux/aiux-components-attachment';
 import {useDesktopFormLayout} from '../../../../utils/form-layout.js';
-import {TASK_TABLE, TASK_TYPE_SIGNATURE, VIEWS, isMe} from '../../../../utils/legal-request.js';
+import {TASK_TABLE, TASK_TYPE_SIGNATURE, VIEWS, REQUESTER_RECORD_APIS, isMe} from '../../../../utils/legal-request.js';
 
 
 export async function fetchMySignatureTask(requestSysId) {
@@ -77,6 +77,7 @@ export class SignatureTask extends AIUXElement {
         table=${this.data ? nothing : TASK_TABLE}
         sysId=${this.data ? nothing : this.taskSysId}
         forced-view-name=${this.data ? nothing : VIEWS.DETAIL}
+        .requiredAPIs=${REQUESTER_RECORD_APIS}
         hide-related-lists
         hide-related-links
         .formHandlers=${this._formHandlers}

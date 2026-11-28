@@ -5,6 +5,8 @@ import {AppTheme} from './theme.js';
 import {collapseNavOnPhones} from './utils/mobile-nav.js';
 import {isLegalTeamMember} from './utils/legal-team.js';
 
+const PLATFORM_HOME = '/aiux/ui/home';
+
 collapseNavOnPhones();
 
 export default {
@@ -61,7 +63,10 @@ export default {
     });
   },
 
-  navigate() {
+  navigate(navCtx) {
+    if (navCtx?.to?.pathname === PLATFORM_HOME || navCtx?.toAppPath === PLATFORM_HOME) {
+      return isLegalTeamMember(userContext.get()) ? '/workspace' : '/my-requests';
+    }
     navLayoutContext.set({
       ...navLayoutContext.get(),
       headerConfig: {hideToolbar: true}
