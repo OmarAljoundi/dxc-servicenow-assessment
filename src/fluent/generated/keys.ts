@@ -16,6 +16,15 @@ declare global {
                     'aiux-dependency|document-title.js': {
                         table: 'sys_aix_dependency'
                         id: '61f2fd7113f9fcc9aff00283409508a8'
+                        deleted: true
+                    }
+                    'aiux-dependency|form-layout.js': {
+                        table: 'sys_aix_dependency'
+                        id: 'c88a9d307b71b402b1578a823bdc4bf3'
+                    }
+                    'aiux-dependency|legal-request.js': {
+                        table: 'sys_aix_dependency'
+                        id: '58425d8b85572148d5d960cb5f9c35b0'
                     }
                     'aiux-experience-page-rel|x-2324809-legalux-home-page': {
                         table: 'sys_aix_experience_page_rel'
@@ -67,14 +76,37 @@ declare global {
                     'aiux-m2m-widget-dep|x-2324809-legalux-my-requests-page|document-title.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: '34575fcff3a4f2a3a881d88b250da373'
+                        deleted: true
+                    }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-my-requests-page|legal-request.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: 'f028593236b8bc89867386e36fe5d2b3'
                     }
                     'aiux-m2m-widget-dep|x-2324809-legalux-new-request-page|document-title.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: '3880cfc6ebd750ea01f5a50f62642473'
+                        deleted: true
+                    }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-new-request-page|form-layout.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: '2b6eddba7868c22aacf17146098666e8'
+                    }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-new-request-page|legal-request.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: 'c532e9ed4b15d353c87f52c3fb1a3359'
                     }
                     'aiux-m2m-widget-dep|x-2324809-legalux-request-page|document-title.js': {
                         table: 'sys_aix_m2m_widget_dependency'
                         id: 'f4aab96539901bf68a274dd53ef622cc'
+                        deleted: true
+                    }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-request-page|form-layout.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: '61a1fa33acea2ab1e70ae1ced47d5a8a'
+                    }
+                    'aiux-m2m-widget-dep|x-2324809-legalux-request-page|legal-request.js': {
+                        table: 'sys_aix_m2m_widget_dependency'
+                        id: '4f5edb70bd0f7f2860c2d8764a4cb9b9'
                     }
                     'aiux-page-widget|x-2324809-legalux-home-page': {
                         table: 'sys_aix_widget'

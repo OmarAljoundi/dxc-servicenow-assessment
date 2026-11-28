@@ -3,6 +3,7 @@ import {customElement, property, state} from 'lit/decorators.js';
 import {AIUXElement, aiuxFetch} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import '@servicenow/aiux/aiux-components-attachment';
+import {useDesktopFormLayout} from '../../../../utils/form-layout.js';
 import {TASK_TABLE, TASK_TYPE_SIGNATURE, VIEWS, isMe} from '../../../../utils/legal-request.js';
 
 
@@ -46,6 +47,7 @@ export class SignatureTask extends AIUXElement {
 
   firstUpdated() {
     this._clientReady = true;
+    useDesktopFormLayout(this.renderRoot);
   }
 
   _checkDone = async () => {
@@ -84,15 +86,19 @@ export class SignatureTask extends AIUXElement {
           class="aiux-card border border-warning bg-base-100 shadow-sm"
           aria-labelledby="signature-heading"
         >
-          <div class="aiux-card-body gap-4">
-            <h2 id="signature-heading" class="text-lg font-semibold text-text-primary">
+          <div class="aiux-card-body gap-4 max-sm:!p-3">
+            <h2 id="signature-heading" class="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-text-primary">
               ${i18n.getMessage('Signature needed')}
               <span class="text-sm font-normal text-text-secondary">${this.taskNumber}</span>
             </h2>
             <p class="text-sm text-text-secondary">
               ${i18n.getMessage('Download the document, sign it, upload the signed file here, then select Mark as signed.')}
             </p>
-            <aiux-record-form layout-variant="flat" edit-mode="display-only"></aiux-record-form>
+            <aiux-record-form
+                layout-variant="flat"
+                edit-mode="display-only"
+                hide-section-headers
+              ></aiux-record-form>
             <aiux-record-core-attachment
               table=${TASK_TABLE}
               .sysId=${this.taskSysId}

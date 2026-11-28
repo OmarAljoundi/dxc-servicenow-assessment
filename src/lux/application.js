@@ -1,6 +1,9 @@
 import {navLayoutContext} from '@servicenow/aiux/aiux-components-nav';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {AppTheme} from './theme.js';
+import {collapseNavOnPhones} from './utils/mobile-nav.js';
+
+collapseNavOnPhones();
 
 export default {
   appTheme: AppTheme,
@@ -31,15 +34,24 @@ export default {
     navLayoutContext.set({
       ...current,
       appTitle: i18n.getMessage('Legal Service Portal'),
+      headerConfig: {hideToolbar: true},
       features: {
         unifiedExperience: true,
         // Requesters only need this app's own pages, not the platform's
         // global menus (Home, Discussions, Browse).
-        menus: false
+        menus: false,
+        chat: false
       },
       items: itemsWithActive,
       defaultLogoFull: 'servicenow',
       defaultLogoIcon: 'servicenow'
+    });
+  },
+
+  navigate() {
+    navLayoutContext.set({
+      ...navLayoutContext.get(),
+      headerConfig: {hideToolbar: true}
     });
   },
 

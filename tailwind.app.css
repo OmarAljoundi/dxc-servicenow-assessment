@@ -36,3 +36,16 @@ the base platform sheet.
   }
 }
 */
+
+@layer utilities, legal-portal;
+
+@layer legal-portal {
+  :host {
+    --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-servicenow: 'Newsreader', ui-serif, Georgia, serif;
+  }
+
+  .font-display {
+    font-family: var(--font-servicenow);
+  }
+}
