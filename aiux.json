@@ -3,7 +3,7 @@
   "projectId": "x_2324809_legalux_legal_service_portal",
   "basename": "legal-service-portal",
   "srcDir": "src/lux",
-  "landing": "/my-requests",
+  "landing": "/home",
   "createAnalyticsApp": true,
   "experienceAcls": [
     {"decision": "allow_if", "securityAttribute": "user_is_authenticated"}

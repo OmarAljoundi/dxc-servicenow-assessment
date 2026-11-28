@@ -6,7 +6,7 @@ import {i18n} from '@servicenow/aiux/aiux-services';
 import {navigate} from '@servicenow/aiux/aiux-client';
 import {RecordDataManager} from '@servicenow/aiux/aiux-components-record';
 import {setDocumentTitle} from '../../utils/document-title.js';
-import {REQUEST_TABLE, VIEWS} from '../../utils/legal-request.js';
+import {REQUEST_TABLE, VIEWS, REQUESTER_RECORD_APIS} from '../../utils/legal-request.js';
 import {renderBreadcrumb} from '../../utils/breadcrumb.js';
 import {useDesktopFormLayout} from '../../utils/form-layout.js';
 import './components/legal-request-attachments.js';
@@ -45,11 +45,10 @@ export default class NewRequestPage extends AIUXElement {
   }
 
   static async loader(ctx) {
-    const data = await RecordDataManager.fetchRecord({
-      table: REQUEST_TABLE,
-      sysId: '-1',
-      forcedViewName: VIEWS.NEW_REQUEST
-    }).catch(() => null);
+    const data = await RecordDataManager.fetchRecord(
+      {table: REQUEST_TABLE, sysId: '-1', forcedViewName: VIEWS.NEW_REQUEST},
+      REQUESTER_RECORD_APIS
+    ).catch(() => null);
     return {data, basePath: ctx?.basePath || ''};
   }
 
@@ -147,6 +146,7 @@ export default class NewRequestPage extends AIUXElement {
           table=${data ? nothing : REQUEST_TABLE}
           sysId=${data ? nothing : '-1'}
           forced-view-name=${data ? nothing : VIEWS.NEW_REQUEST}
+          .requiredAPIs=${REQUESTER_RECORD_APIS}
           hide-related-lists
           hide-related-links
           .notifications=${this._notifications}

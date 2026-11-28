@@ -7,16 +7,23 @@ import {navigate} from '@servicenow/aiux/aiux-client';
 import '@servicenow/aiux/aiux-components-attachment';
 import {setDocumentTitle} from '../../../utils/document-title.js';
 import {renderBreadcrumb} from '../../../utils/breadcrumb.js';
-import {useDesktopFormLayout} from '../../../utils/form-layout.js';
+import {useDesktopFormLayout, showOnlyJournalComposeTabs} from '../../../utils/form-layout.js';
 import {fetchMySignatureTask} from './components/signature-task.js';
-import {REQUEST_TABLE, TASK_TABLE, VIEWS, REQUEST_STATE, SYS_ID_PATTERN} from '../../../utils/legal-request.js';
+import {
+  REQUEST_TABLE,
+  TASK_TABLE,
+  VIEWS,
+  REQUEST_STATE,
+  REQUESTER_RECORD_APIS,
+  SYS_ID_PATTERN
+} from '../../../utils/legal-request.js';
 
 const {title, global} = decorators;
 
 
 async function fetchRequestSummary(sysId) {
   const params = new URLSearchParams({
-    sysparm_fields: 'number,state',
+    sysparm_fields: 'number,state,active',
     sysparm_display_value: 'all'
   });
   const response = await aiuxFetch(`/api/now/table/${REQUEST_TABLE}/${sysId}?${params}`, {
@@ -29,7 +36,8 @@ async function fetchRequestSummary(sysId) {
   return {
     number: result.number.value,
     state: result.state?.display_value || '',
-    stateValue: result.state?.value || ''
+    stateValue: result.state?.value || '',
+    active: result.active?.value === 'true'
   };
 }
 
@@ -41,10 +49,8 @@ export default class RequestPage extends AIUXElement {
     :host {
       display: block;
     }
-    @media (max-width: 768px) {
-      :host(:not([data-form-ready])) .record-area {
-        visibility: hidden;
-      }
+    :host(:not([data-form-ready])) .record-area {
+      visibility: hidden;
     }
     @media (forced-colors: active) {
       .aiux-alert {
@@ -58,11 +64,16 @@ export default class RequestPage extends AIUXElement {
     const submitted = ctx.query?.submitted === '1';
     const sent = ctx.query?.sent === '1';
     const signed = ctx.query?.signed === '1';
+    const cancelled = ctx.query?.cancelled === '1';
+    const updated = ctx.query?.updated === '1';
     if (!SYS_ID_PATTERN.test(sysId)) {
-      return {sysId, data: null, number: null, state: '', stateValue: '', task: null, submitted, sent, signed, basePath: ctx.basePath || ''};
+      return {sysId, data: null, number: null, state: '', stateValue: '', active: false, task: null, submitted, sent, signed, cancelled, updated, basePath: ctx.basePath || ''};
     }
     const [recordResult, summaryResult] = await Promise.allSettled([
-      RecordDataManager.fetchRecord({table: REQUEST_TABLE, sysId, forcedViewName: VIEWS.DETAIL}),
+      RecordDataManager.fetchRecord(
+        {table: REQUEST_TABLE, sysId, forcedViewName: VIEWS.DETAIL},
+        REQUESTER_RECORD_APIS
+      ),
       fetchRequestSummary(sysId)
     ]);
     const summary = summaryResult.status === 'fulfilled' ? summaryResult.value : null;
@@ -71,11 +82,10 @@ export default class RequestPage extends AIUXElement {
         ? await fetchMySignatureTask(sysId).catch(() => null)
         : null;
     if (task) {
-      task.data = await RecordDataManager.fetchRecord({
-        table: TASK_TABLE,
-        sysId: task.sysId,
-        forcedViewName: VIEWS.DETAIL
-      }).catch(() => null);
+      task.data = await RecordDataManager.fetchRecord(
+        {table: TASK_TABLE, sysId: task.sysId, forcedViewName: VIEWS.DETAIL},
+        REQUESTER_RECORD_APIS
+      ).catch(() => null);
     }
     return {
       sysId,
@@ -83,11 +93,20 @@ export default class RequestPage extends AIUXElement {
       number: summary?.number || null,
       state: summary?.state || '',
       stateValue: summary?.stateValue || '',
+      active: summary?.active === true,
       task,
       submitted,
       sent,
       signed,
-      basePath: ctx.basePath || ''
+      cancelled,
+      updated,
+      basePath: ctx.basePath || '',
+      headerConfig: {
+        hideToolbar: true,
+        title: summary?.number
+          ? i18n.getMessage('Legal request {0}', [summary.number])
+          : i18n.getMessage('Legal request')
+      }
     };
   }
 
@@ -101,8 +120,12 @@ export default class RequestPage extends AIUXElement {
   }
 
   async _revealForm() {
-    await useDesktopFormLayout(this.renderRoot);
-    this.toggleAttribute('data-form-ready', true);
+    try {
+      await useDesktopFormLayout(this.renderRoot);
+      await showOnlyJournalComposeTabs(this.renderRoot);
+    } finally {
+      this.toggleAttribute('data-form-ready', true);
+    }
   }
 
   _pageTitle() {
@@ -114,13 +137,18 @@ export default class RequestPage extends AIUXElement {
 
   // The platform reports success even when the action script stops, so check the real State.
   _afterSend = async () => {
-    const {sysId} = this.loaderData || {};
+    const {sysId, stateValue} = this.loaderData || {};
     if (this._checking || !sysId) return;
     this._checking = true;
     try {
       const summary = await fetchRequestSummary(sysId);
-      if (summary && summary.stateValue !== REQUEST_STATE.AWAITING_REQUESTER) {
+      if (!summary || summary.stateValue === stateValue) return;
+      if (summary.stateValue === REQUEST_STATE.CANCELLED) {
+        navigate(`/request/${sysId}?cancelled=1`);
+      } else if (stateValue === REQUEST_STATE.AWAITING_REQUESTER) {
         navigate(`/request/${sysId}?sent=1`);
+      } else {
+        navigate(`/request/${sysId}?updated=1`);
       }
     } finally {
       this._checking = false;
@@ -165,7 +193,8 @@ export default class RequestPage extends AIUXElement {
   }
 
   render() {
-    const {sysId, data, number, state, stateValue, task, submitted, sent, signed, basePath} = this.loaderData || {};
+    const {sysId, data, number, state, stateValue, active, task, submitted, sent, signed, cancelled, updated, basePath} =
+      this.loaderData || {};
     const awaiting = stateValue === REQUEST_STATE.AWAITING_REQUESTER;
     const valid = SYS_ID_PATTERN.test(sysId || '');
     return html`
@@ -193,6 +222,8 @@ export default class RequestPage extends AIUXElement {
                   ${signed
                     ? this._renderStatus('success', i18n.getMessage('Signed document received. Legal will finish your request.'))
                     : nothing}
+                  ${cancelled ? this._renderStatus('info', i18n.getMessage('This request was cancelled.')) : nothing}
+                  ${updated ? this._renderStatus('success', i18n.getMessage('Request updated.')) : nothing}
                   ${task
                     ? html`<x-2324809-legalux-signature-task
                         .taskSysId=${task.sysId}
@@ -207,7 +238,7 @@ export default class RequestPage extends AIUXElement {
                         i18n.getMessage('Legal needs your answer. Add a comment, attach a new file if needed, then select Send to Legal.')
                       )
                     : nothing}
-                  ${this._renderRecord(sysId, data, awaiting)}`
+                  ${this._renderRecord(sysId, data, awaiting, active)}`
               : html`<div class="aiux-alert aiux-alert-warning aiux-alert-soft" role="alert">
                   <span>${i18n.getMessage('This request link is not valid.')}</span>
                 </div>`}
@@ -217,13 +248,14 @@ export default class RequestPage extends AIUXElement {
     `;
   }
 
-  _renderRecord(sysId, data, awaiting) {
+  _renderRecord(sysId, data, awaiting, active) {
     return html`
       <aiux-record-provider
         .data=${data}
         table=${data ? nothing : REQUEST_TABLE}
         sysId=${data ? nothing : sysId}
         forced-view-name=${data ? nothing : VIEWS.DETAIL}
+        .requiredAPIs=${REQUESTER_RECORD_APIS}
         hide-related-lists
         hide-related-links
         .formHandlers=${this._formHandlers}
@@ -244,15 +276,15 @@ export default class RequestPage extends AIUXElement {
                       fileManagementHeader=${i18n.getMessage('Attachments')}
                     ></aiux-record-core-attachment>
                   </section>
-                  <div class="flex justify-end">
-                    ${this._clientReady ? html`<aiux-record-actions></aiux-record-actions>` : nothing}
-                  </div>
                 `
               : html`<aiux-record-form
                 layout-variant="flat"
                 edit-mode="display-only"
                 hide-section-headers
               ></aiux-record-form>`}
+          ${active && this._clientReady
+            ? html`<div class="flex justify-end"><aiux-record-actions></aiux-record-actions></div>`
+            : nothing}
         </div>
       </aiux-record-provider>
     `;

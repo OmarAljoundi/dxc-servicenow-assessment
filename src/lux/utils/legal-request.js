@@ -30,6 +30,8 @@ export const DRAFT_REQUEST_TYPES = ['nda', 'contract_review'];
 const ME = 'DYNAMIC90d1921e5f510100a9ad2572f2b477fe';
 export const isMe = field => `${field}${ME}`;
 
+export const REQUESTER_RECORD_APIS = ['form', 'actions', 'activity', 'attachments'];
+
 export const SYS_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export const SLA_TABLE = 'task_sla';

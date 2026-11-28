@@ -4,17 +4,11 @@ import {repeat} from 'lit/directives/repeat.js';
 import {AIUXElement, decorators} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {setDocumentTitle} from '../../utils/document-title.js';
-import {
-  REQUEST_STATE,
-  WORKSPACE_STAGES,
-  platformRecordPath
-} from '../../utils/legal-request.js';
-import {fetchWorkspace, HEALTH} from './workspace-data.js';
+import {REQUEST_STATE, platformRecordPath} from '../../utils/legal-request.js';
+import {fetchCounts, fetchRequestPage, HEALTH, PAGE_SIZE, UNASSIGNED} from './workspace-data.js';
 
 const {title, global, acl} = decorators;
 
-const UNASSIGNED = 'unassigned';
-const HEALTH_ORDER = [HEALTH.LATE, HEALTH.AT_RISK, HEALTH.ON_TRACK, HEALTH.PAUSED];
 const UNPRESSED = '!border-base-300 !bg-base-200 text-text-primary hover:!bg-base-300';
 const HEALTH_COUNT = {
   [HEALTH.LATE]: 'text-error',
@@ -61,14 +55,21 @@ export default class WorkspacePage extends AIUXElement {
   `;
 
   static async loader(ctx) {
-    const requests = await fetchWorkspace().catch(() => []);
+    const [counts, list] = await Promise.allSettled([fetchCounts(), fetchRequestPage()]);
     const origin = ctx?.protocol && ctx?.hostname ? `${ctx.protocol}://${ctx.hostname}` : '';
-    return {requests, origin};
+    return {
+      counts: counts.status === 'fulfilled' ? counts.value : null,
+      list: list.status === 'fulfilled' ? list.value : null,
+      origin
+    };
   }
 
   @state() _stage = '';
   @state() _owner = '';
   @state() _health = '';
+  @state() _list = null;
+  @state() _loading = false;
+  @state() _failed = false;
 
   firstUpdated() {
     setDocumentTitle(i18n.getMessage('Legal workspace'));
@@ -108,38 +109,29 @@ export default class WorkspacePage extends AIUXElement {
 
   _toggle(field, value) {
     this[field] = this[field] === value ? '' : value;
+    this._load(1);
   }
 
   _clearFilters = () => {
     this._stage = '';
     this._owner = '';
     this._health = '';
+    this._load(1);
   };
 
-  _owners(requests) {
-    const owners = new Map();
-    let unassigned = 0;
-    requests.forEach(request => {
-      if (!request.ownerId) {
-        unassigned += 1;
-        return;
-      }
-      const owner = owners.get(request.ownerId) || {id: request.ownerId, name: request.owner, count: 0};
-      owner.count += 1;
-      owners.set(request.ownerId, owner);
-    });
-    const collator = new Intl.Collator(undefined, {sensitivity: 'base'});
-    const sorted = [...owners.values()].sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
-    return [{id: UNASSIGNED, name: i18n.getMessage('Unassigned'), count: unassigned}, ...sorted];
-  }
-
-  _visible(requests) {
-    return requests.filter(
-      request =>
-        (!this._stage || request.stageValue === this._stage) &&
-        (!this._health || request.health === this._health) &&
-        (!this._owner || (this._owner === UNASSIGNED ? !request.ownerId : request.ownerId === this._owner))
-    );
+  async _load(page) {
+    const filters = {stage: this._stage, owner: this._owner, health: this._health};
+    const requestId = (this._requestId = (this._requestId || 0) + 1);
+    this._loading = true;
+    this._failed = false;
+    try {
+      const list = await fetchRequestPage(filters, page);
+      if (requestId === this._requestId) this._list = list;
+    } catch {
+      if (requestId === this._requestId) this._failed = true;
+    } finally {
+      if (requestId === this._requestId) this._loading = false;
+    }
   }
 
   _renderTile(field, value, label, count, countClass = '') {
@@ -159,40 +151,35 @@ export default class WorkspacePage extends AIUXElement {
     `;
   }
 
-  _renderStages(requests) {
+  _renderStages(counts) {
     return html`
       <section class="flex flex-col gap-3" aria-labelledby="workspace-stages">
         <h2 id="workspace-stages" class="text-base font-semibold text-text-primary">
           ${i18n.getMessage('Work by stage')}
         </h2>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          ${WORKSPACE_STAGES.map(value =>
-            this._renderTile(
-              '_stage',
-              value,
-              this._stageLabel(value),
-              requests.filter(request => request.stageValue === value).length
-            )
+          ${counts.stages.map(stage =>
+            this._renderTile('_stage', stage.value, this._stageLabel(stage.value), stage.count)
           )}
         </div>
       </section>
     `;
   }
 
-  _renderHealth(requests) {
+  _renderHealth(counts) {
     return html`
       <section class="flex flex-col gap-3" aria-labelledby="workspace-health">
         <h2 id="workspace-health" class="text-base font-semibold text-text-primary">
           ${i18n.getMessage('Deadline health')}
         </h2>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          ${HEALTH_ORDER.map(value =>
+          ${counts.health.map(health =>
             this._renderTile(
               '_health',
-              value,
-              this._healthLabel(value),
-              requests.filter(request => request.health === value).length,
-              HEALTH_COUNT[value]
+              health.value,
+              this._healthLabel(health.value),
+              health.count,
+              HEALTH_COUNT[health.value]
             )
           )}
         </div>
@@ -200,7 +187,7 @@ export default class WorkspacePage extends AIUXElement {
     `;
   }
 
-  _renderOwners(requests) {
+  _renderOwners(counts) {
     return html`
       <section class="flex flex-col gap-3" aria-labelledby="workspace-owners">
         <h2 id="workspace-owners" class="text-base font-semibold text-text-primary">
@@ -208,7 +195,7 @@ export default class WorkspacePage extends AIUXElement {
         </h2>
         <ul class="flex flex-wrap gap-2">
           ${repeat(
-            this._owners(requests),
+            counts.owners,
             owner => owner.id,
             owner => {
               const pressed = this._owner === owner.id;
@@ -219,7 +206,9 @@ export default class WorkspacePage extends AIUXElement {
                   aria-pressed=${pressed ? 'true' : 'false'}
                   @click=${() => this._toggle('_owner', owner.id)}
                 >
-                  <span class="break-words font-normal">${owner.name}</span>
+                  <span class="break-words font-normal">
+                    ${owner.id === UNASSIGNED ? i18n.getMessage('Unassigned') : owner.name}
+                  </span>
                   <span class="font-semibold ${pressed ? '' : 'text-text-secondary'}">${owner.count}</span>
                 </button>
               </li>`;
@@ -316,17 +305,47 @@ export default class WorkspacePage extends AIUXElement {
     `;
   }
 
-  _renderList(requests) {
-    const visible = this._visible(requests);
+  _renderPager(list) {
+    const pages = Math.max(1, Math.ceil(list.total / PAGE_SIZE));
+    if (pages <= 1) return nothing;
+    const first = (list.page - 1) * PAGE_SIZE + 1;
+    const last = Math.min(list.page * PAGE_SIZE, list.total);
+    return html`
+      <nav class="flex flex-wrap items-center justify-between gap-2" aria-label=${i18n.getMessage('Request pages')}>
+        <span class="text-sm text-text-secondary">
+          ${i18n.getMessage('Showing {0}-{1} of {2}', [first, last, list.total])}
+        </span>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="aiux-btn aiux-btn-sm min-h-11"
+            ?disabled=${list.page <= 1 || this._loading}
+            @click=${() => this._load(list.page - 1)}
+          >
+            ${i18n.getMessage('Previous')}
+          </button>
+          <button
+            type="button"
+            class="aiux-btn aiux-btn-sm min-h-11"
+            ?disabled=${list.page >= pages || this._loading}
+            @click=${() => this._load(list.page + 1)}
+          >
+            ${i18n.getMessage('Next')}
+          </button>
+        </div>
+      </nav>
+    `;
+  }
+
+  _renderList(list) {
+    const requests = list?.requests || [];
     const filtered = Boolean(this._stage || this._owner || this._health);
     return html`
-      <section class="flex flex-col gap-3" aria-labelledby="workspace-list">
+      <section class="flex flex-col gap-3" aria-labelledby="workspace-list" aria-busy=${this._loading ? 'true' : 'false'}>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="workspace-list" class="text-base font-semibold text-text-primary">
             ${i18n.getMessage('Requests')}
-            <span class="aiux-badge aiux-badge-sm" role="status">
-              ${i18n.getMessage('{0} of {1}', [visible.length, requests.length])}
-            </span>
+            <span class="aiux-badge aiux-badge-sm" role="status">${list?.total ?? 0}</span>
           </h2>
           ${filtered
             ? html`<button type="button" class="aiux-btn aiux-btn-ghost aiux-btn-sm min-h-11" @click=${this._clearFilters}>
@@ -334,8 +353,13 @@ export default class WorkspacePage extends AIUXElement {
               </button>`
             : nothing}
         </div>
-        ${visible.length
-          ? html`${this._renderTable(visible)}${this._renderCards(visible)}`
+        ${this._failed
+          ? html`<div class="aiux-alert aiux-alert-error aiux-alert-soft" role="alert">
+              <span>${i18n.getMessage('The requests could not be loaded. Try again.')}</span>
+            </div>`
+          : nothing}
+        ${requests.length
+          ? html`${this._renderTable(requests)}${this._renderCards(requests)}${this._renderPager(list)}`
           : html`<p class="text-sm text-text-secondary">
               ${filtered
                 ? i18n.getMessage('No requests match these filters.')
@@ -346,7 +370,8 @@ export default class WorkspacePage extends AIUXElement {
   }
 
   render() {
-    const requests = this.loaderData?.requests || [];
+    const counts = this.loaderData?.counts;
+    const list = this._list || this.loaderData?.list;
     return html`
       <div class="mx-auto flex max-w-6xl flex-col max-sm:-mx-4 max-sm:py-3 sm:p-4 lg:p-8">
         <div class="aiux-card border border-base-300 border-t-4 border-t-accent bg-base-100 shadow-sm max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none">
@@ -359,8 +384,10 @@ export default class WorkspacePage extends AIUXElement {
                 ${i18n.getMessage('Open requests by stage, owner and deadline. Select a number to filter the list.')}
               </p>
             </header>
-            ${this._renderStages(requests)} ${this._renderHealth(requests)} ${this._renderOwners(requests)}
-            ${this._renderList(requests)}
+            ${counts
+              ? html`${this._renderStages(counts)} ${this._renderHealth(counts)} ${this._renderOwners(counts)}`
+              : nothing}
+            ${this._renderList(list)}
           </div>
         </div>
       </div>
