@@ -16,3 +16,6 @@ pages/.widget-sandbox-bare/
 src/lux/pages/.widget-sandbox
 src/lux/pages/.widget-sandbox-bare
 # <<< aiux widget sandbox
+
+# Update set XML holds an instance-encrypted credential: sent by email, not published
+deliverables/*.xml
