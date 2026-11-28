@@ -1,16 +1,29 @@
 import {navLayoutContext} from '@servicenow/aiux/aiux-components-nav';
+import {userContext} from '@servicenow/aiux/aiux-components-core';
 import {i18n} from '@servicenow/aiux/aiux-services';
 import {AppTheme} from './theme.js';
 import {collapseNavOnPhones} from './utils/mobile-nav.js';
+import {isLegalTeamMember} from './utils/legal-team.js';
 
 collapseNavOnPhones();
 
 export default {
   appTheme: AppTheme,
   applicationLayout: 'aiux-nav-layout',
+  contexts: [userContext],
 
   setup(ctx) {
+    const legalTeam = isLegalTeamMember(userContext.get());
     const items = [
+      ...(legalTeam
+        ? [
+            {
+              icon: 'briefcase',
+              title: i18n.getMessage('Legal workspace'),
+              action: {type: 'navigate', path: '/workspace'}
+            }
+          ]
+        : []),
       {
         icon: 'list',
         title: i18n.getMessage('My requests'),
