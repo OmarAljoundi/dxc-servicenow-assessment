@@ -44,8 +44,8 @@ export const GROUPS: DemoGroup[] = [
   {name: 'Legal Triage', description: 'Reviews and triages Legal requests', members: ['rami.triage', 'lina.triage'], roles: ['x_2324809_legal.triage']},
   {name: 'Legal Counsel', description: 'Lawyers who review, draft and finalise Legal requests assigned to them', members: ['dana.counsel', 'khaled.counsel'], roles: ['x_2324809_legal.counsel']},
   {name: 'Compliance', description: 'Runs compliance checks on high-confidentiality Legal requests', members: ['nour.compliance', 'tariq.compliance'], roles: ['x_2324809_legal.compliance']},
-  {name: 'General Counsel', description: 'Approves foreign-jurisdiction or high-confidentiality Legal requests', members: ['layla.gc', 'samir.gc'], roles: ['x_2324809_legal.general_counsel']},
-  {name: 'Finance Approvers', description: 'Approves Legal contracts above the Finance threshold (USD)', members: ['yousef.finance', 'fatima.finance']},
+  {name: 'General Counsel', description: 'Approves foreign-jurisdiction or high-confidentiality Legal requests', members: ['layla.gc', 'samir.gc'], roles: ['x_2324809_legal.general_counsel', 'approver_user']},
+  {name: 'Finance Approvers', description: 'Approves Legal contracts above the Finance threshold (USD)', members: ['yousef.finance', 'fatima.finance'], roles: ['approver_user']},
   {name: 'IT Managers', description: 'Approves a second device of the same type (Request 2, A-03).', manager: 'hassan.itmanager', members: ['hassan.itmanager'], roles: ['approver_user', 'sn_request_approver_read']},
   {name: 'IT Fulfilment', description: 'Prepares and hands over hardware (Request 2).', manager: 'khaled.fulfilment', members: ['khaled.fulfilment']},
   {name: 'Procurement', description: 'Orders hardware that is out of stock (Request 2).', members: ['lina.procurement']}
