@@ -260,8 +260,10 @@ export async function stockTests(suite: Suite, sn: ServiceNow): Promise<void> {
     });
     c.ok(unauth.status === 401, `No credentials -> ${unauth.status}`);
 
-    const rest = await sn.query('sys_rest_message', 'name=Stock System', ['authentication_type'], false, 1);
-    c.ok(rest[0]?.authentication_type === 'basic', 'Outbound REST message uses Basic auth');
+    // Release 1.1: the outbound call uses OAuth 2.0 client credentials, not Basic auth.
+    const rest = await sn.query('sys_rest_message', 'name=Stock System', ['authentication_type', 'oauth2_profile.grant_type'], false, 1);
+    c.ok(rest[0]?.authentication_type === 'oauth2', 'Outbound REST message uses OAuth 2.0');
+    c.ok(rest[0]?.['oauth2_profile.grant_type'] === 'client_credentials', 'OAuth profile uses client credentials');
 
     const missing = await sn.api('POST', `${API}/consume`, {model_number: 'S27A750D'});
     c.ok(missing.status === 400, `Missing request number -> ${missing.status}`);
