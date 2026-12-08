@@ -22,10 +22,15 @@ Instance: `https://dev492505.service-now.com` (Brazil Patch 2).
 
 ## Release 1.1 (panel feedback)
 
-- **Finance loop:** the Do Until loop is replaced by a bounded For Each. A new action, *Build Finance rounds*, returns one round plus one per allowed resubmit (`x_2324809_legal.max_finance_resubmits`). An approval exits the loop; the last rejection closes the request.
+- **No Do Until loops left.** Every loop has a fixed upper limit, set in a system property:
+  - **Finance:** a bounded For Each. One round plus one per allowed resubmit (`x_2324809_legal.max_finance_resubmits` = 2). An approval exits the loop; the last rejection closes the request.
+  - **General Counsel:** the same pattern (`x_2324809_legal.max_gc_reworks` = 2). A rejection with rounds left creates a rework task; the last rejection closes the request as Closed rejected; an approval exits the loop.
+  - **Hardware Procurement:** the same pattern (`hardware.max_procurement_rounds` = 2). Each round raises a Procurement task and tries to reserve a device; a reserved device exits the loop. If none is reserved after the last round, the existing out-of-stock path runs.
+  - The rounds come from one shared action, *Build loop rounds* (Legal Service scope, callable from all scopes). It takes the name of the limit property.
+- **Triage:** a plain Wait For Condition (Triage decision is Accept or Reject). "Need more info" is a round trip on the record: business rule *L-12: Need more info round trip* moves the request to Awaiting requester, and back to In progress when the requester answers.
 - **Stock API auth:** the outbound *Stock System* REST message uses OAuth 2.0 client credentials instead of Basic auth. The token is scoped to the Stock API only (`stock_api` auth scope), and runs as `stock.integration`.
 - **Auditing:** turned on for the custom tables (Approval Follow-up, Stock item, Stock consumption).
-- Release 1.0 is unchanged. Full E2E run on 8 Dec 2026: all automated checks pass.
+- Release 1.0 is unchanged. Full E2E run on 8 Dec 2026: 36 pass, 0 fail, 5 manual.
 
 ## Test
 
